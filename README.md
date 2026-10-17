@@ -2,7 +2,7 @@
 
 One command to run every linter in your project.
 
-`lint-world` is a small orchestrator for the tools you already use - ESLint, Prettier, TypeScript, Knip, and Stylelint. You declare them once in a config file, and a single `lint-world` invocation runs them all, in parallel, with unified output.
+`lint-world` is a small orchestrator for the tools you already use - ESLint, Prettier, TypeScript, Knip, Stylelint, Oxlint, and Oxfmt. You declare them once in a config file, and a single `lint-world` invocation runs them all, in parallel, with unified output.
 
 ```
 > eslint running
@@ -98,35 +98,90 @@ All built-ins accept `executeByDefault` (whether the tool runs when its flag is 
 
 ### eslint
 
-| Option   | Type                                            | Description                                                               |
-| -------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
-| `target` | `string \| string[]`                            | Paths or globs to lint. Defaults to `.`.                                  |
-| `cache`  | `boolean \| { cacheLocation?, cacheStrategy? }` | Adds `--cache` and friends. `cacheStrategy` is `'metadata' \| 'content'`. |
+| Option        | Type                                            | Description                                                                                                                    |
+| ------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `target`      | `string \| string[]`                            | Paths or globs to lint. Defaults to `.`.                                                                                       |
+| `cache`       | `boolean \| { cacheLocation?, cacheStrategy? }` | Adds `--cache` and friends. `cacheStrategy` is `'metadata' \| 'content'`.                                                      |
+| `config`      | `string`                                        | Adds `--config=<path>`.                                                                                                        |
+| `quiet`       | `boolean`                                       | Adds `--quiet` to report errors only (warning-level rules are skipped).                                                        |
+| `maxWarnings` | `number`                                        | Adds `--max-warnings=<n>`.                                                                                                     |
+| `concurrency` | `number \| 'auto' \| 'off'`                     | Adds `--concurrency=<value>` to lint with worker threads. These compete for CPU with the other tools when running in parallel. |
+| `fixType`     | `EslintFixType \| EslintFixType[]`              | Fix mode only. Adds `--fix-type=<types>`; types are `'problem' \| 'suggestion' \| 'layout' \| 'directive'`.                    |
 
 Adds `--fix` in fix mode.
 
 ### prettier
 
-Same `target` and `cache` options as ESLint. Runs `--check` normally and `--write` in fix mode.
+Same `target` and `cache` options as ESLint, plus:
+
+| Option          | Type      | Description                                                 |
+| --------------- | --------- | ----------------------------------------------------------- |
+| `config`        | `string`  | Adds `--config=<path>`.                                     |
+| `ignoreUnknown` | `boolean` | Adds `--ignore-unknown` to skip files Prettier can't parse. |
+
+Runs `--check` normally and `--write` in fix mode.
 
 ### stylelint
 
-Same `target` and `cache` options; `target` defaults to `**/*.css` instead of `.`. Adds `--fix` in fix mode.
+Same `target` and `cache` options; `target` defaults to `**/*.css` instead of `.`. Also accepts:
 
-### tsc (TypeScript)
-
-Runs `tsc --noEmit`. Automatically skipped when `--fix` is set.
-
-### knip
-
-| Option   | Type                           | Description                                      |
-| -------- | ------------------------------ | ------------------------------------------------ |
-| `cache`  | `boolean \| { cacheLocation }` | Adds `--cache` / `--cache-location`.             |
-| `cycles` | `boolean`                      | Adds `--cycles` to report circular dependencies. |
+| Option            | Type      | Description                                                                  |
+| ----------------- | --------- | ---------------------------------------------------------------------------- |
+| `config`          | `string`  | Adds `--config=<path>`.                                                      |
+| `quiet`           | `boolean` | Adds `--quiet` to report errors only.                                        |
+| `maxWarnings`     | `number`  | Adds `--max-warnings=<n>`.                                                   |
+| `allowEmptyInput` | `boolean` | Adds `--allow-empty-input` so the run passes when `target` matches no files. |
 
 Adds `--fix` in fix mode.
 
-Example:
+### tsc (TypeScript)
+
+| Option   | Type      | Description                                                                                   |
+| -------- | --------- | --------------------------------------------------------------------------------------------- |
+| `build`  | `string`  | Runs in build mode (`tsc -b <path>`) for project references. Turns off `--noEmit` by default. |
+| `noEmit` | `boolean` | Whether to add `--noEmit`. Defaults to `true`, or `false` when `build` is set.                |
+
+Runs `tsc --noEmit` by default. Automatically skipped when `--fix` is set.
+
+### knip
+
+| Option             | Type                               | Description                                                                                                               |
+| ------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `config`           | `string`                           | Adds `--config=<file>`.                                                                                                   |
+| `cache`            | `boolean \| { cacheLocation }`     | Adds `--cache` / `--cache-location`.                                                                                      |
+| `cycles`           | `boolean`                          | Adds `--cycles`, which reports **only** circular dependencies. Use `include` to report them alongside other issues.       |
+| `production`       | `boolean`                          | Adds `--production` to lint only production code.                                                                         |
+| `strict`           | `boolean`                          | Adds `--strict`: isolates workspaces and checks only direct dependencies. Implies `production`.                           |
+| `include`          | `KnipIssueType \| KnipIssueType[]` | Adds `--include=<types>` to report only the given issue types.                                                            |
+| `exclude`          | `KnipIssueType \| KnipIssueType[]` | Adds `--exclude=<types>` to leave the given issue types out of the report.                                                |
+| `workspace`        | `string \| string[]`               | Adds `--workspace=<filter>` once per filter to select workspaces in a monorepo; prefix a filter with `!` to exclude it.   |
+| `maxIssues`        | `number`                           | Adds `--max-issues=<n>`.                                                                                                  |
+| `fixType`          | `KnipFixType \| KnipFixType[]`     | Fix mode only. Adds `--fix-type=<types>`; types are `'dependencies' \| 'exports' \| 'types' \| 'files' \| 'catalog'`.     |
+| `allowRemoveFiles` | `boolean`                          | Fix mode only. Adds `--allow-remove-files` so unused files can be deleted. When `fixType` is set, `files` is added to it. |
+| `formatAfterFix`   | `boolean`                          | Fix mode only. Adds `--format` to format modified files with the project's formatter.                                     |
+
+Adds `--fix` in fix mode.
+
+### oxlint
+
+| Option         | Type                                                         | Description                                                                                                       |
+| -------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `target`       | `string \| string[]`                                         | Paths or globs to lint. Defaults to `.`.                                                                          |
+| `config`       | `string`                                                     | Adds `--config=<path>`.                                                                                           |
+| `typeAware`    | `boolean`                                                    | Adds `--type-aware` to enable type-aware lint rules. Requires `oxlint-tsgolint` to be installed.                  |
+| `typeCheck`    | `boolean`                                                    | Adds `--type-check` to report TypeScript compiler diagnostics (experimental). Implies `typeAware`.                |
+| `quiet`        | `boolean`                                                    | Adds `--quiet` to report errors only.                                                                             |
+| `denyWarnings` | `boolean`                                                    | Adds `--deny-warnings` so that warnings fail the run.                                                             |
+| `maxWarnings`  | `number`                                                     | Adds `--max-warnings=<n>`.                                                                                        |
+| `fixLevel`     | `OxlintFixLevel`: `'safe' \| 'suggestions' \| 'dangerously'` | Which fixes to apply in fix mode. `suggestions` adds `--fix-suggestions`, `dangerously` adds `--fix-dangerously`. |
+
+Adds `--fix` in fix mode.
+
+### oxfmt
+
+Same `target` option as oxlint, plus `config` (adds `--config=<path>`). Runs `--check` normally; in fix mode it passes no mode flag, since oxfmt writes files by default.
+
+### Example
 
 ```ts
 import { defineConfig, eslint, stylelint, knip } from 'lint-world';
@@ -139,10 +194,10 @@ export default defineConfig({
         cacheLocation: 'node_modules/.cache/eslint',
         cacheStrategy: 'content',
       },
-      cliOptions: '--max-warnings=0',
+      maxWarnings: 0,
     }),
     stylelint({ target: 'src/**/*.css' }),
-    knip({ cycles: true, executeByDefault: false }),
+    knip({ production: true, executeByDefault: false }),
   ],
 });
 ```

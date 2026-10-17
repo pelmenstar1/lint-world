@@ -19,8 +19,9 @@ export function tsc(options?: TscToolOptions) {
     when: ({ fix, tsc }) => !fix && tsc,
     execute: npmExec([
       'tsc',
-      noEmit && '--noEmit',
+      // tsc requires -b to be the first argument
       isBuildMode && ['-b', options.build],
+      noEmit && '--noEmit',
       options?.cliOptions,
     ]),
   });
