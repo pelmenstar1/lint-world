@@ -230,7 +230,7 @@ export const madge = defineLintTool<'madge'>({
 
 ### `npmExec`
 
-`npmExec` builds an execution function that runs a locally installed binary via [execa](https://github.com/sindresorhus/execa) with `preferLocal: true`, so `node_modules/.bin` is on the path.
+`npmExec` builds an execution function that runs a locally installed binary. It looks the executable up in the `bin` field of your project's dependencies, including those of any `package.json` above the current directory, as in a monorepo. If no dependency provides it, it runs the executable from the `PATH`. Either way, `node_modules/.bin` is on the tool's `PATH`. The tool's output is shown only if it fails.
 
 Its argument is a command template, where each entry may be a string, a nested array, a falsy value (dropped), or a function of the current args:
 

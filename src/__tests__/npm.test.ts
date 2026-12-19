@@ -93,7 +93,7 @@ describe('npmExec', () => {
     const originalPath = process.env['PATH'] ?? '';
 
     // The test runner already exports every local .bin on its own PATH, so the
-    // child would inherit one whether or not npmExec asks execa for it.
+    // child would inherit one whether or not npmExec adds it.
     process.env['PATH'] = originalPath
       .split(path.delimiter)
       .filter((entry) => path.basename(entry).toLowerCase() !== '.bin')
@@ -106,8 +106,37 @@ describe('npmExec', () => {
     }
 
     await expect(readInvocation(outFile)).resolves.toMatchObject({
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       path: expect.stringContaining(localBin),
+    });
+  });
+
+  it('runs the bin of a dependency of the project', async () => {
+    const projectDir = path.join(tmpDir, 'project');
+    const packageDir = path.join(projectDir, 'node_modules', 'echo-tool');
+    const outFile = invocationFile();
+    const originalCwd = process.cwd();
+
+    await fsp.mkdir(packageDir, { recursive: true });
+    await fsp.writeFile(
+      path.join(projectDir, 'package.json'),
+      JSON.stringify({ devDependencies: { 'echo-tool': '*' } }),
+    );
+    await fsp.writeFile(
+      path.join(packageDir, 'package.json'),
+      JSON.stringify({ name: 'echo-tool', bin: { 'echo-it': 'cli.js' } }),
+    );
+    await fsp.copyFile(echoScript, path.join(packageDir, 'cli.js'));
+
+    process.chdir(projectDir);
+
+    try {
+      await npmExec(['echo-it', outFile, '--flag'])({});
+    } finally {
+      process.chdir(originalCwd);
+    }
+
+    await expect(readInvocation(outFile)).resolves.toMatchObject({
+      args: ['--flag'],
     });
   });
 
@@ -115,6 +144,15 @@ describe('npmExec', () => {
     await expect(
       npmExec([process.execPath, '-e', 'process.exit(1)'])({}),
     ).rejects.toThrow('exit code 1');
+  });
+
+  it('reports the output of a failed command, stderr first', async () => {
+    const script =
+      'console.log("out1"); console.error("err1"); console.log("out2"); process.exit(2)';
+
+    await expect(npmExec([process.execPath, '-e', script])({})).rejects.toThrow(
+      `Command failed with exit code 2: ${process.execPath} -e ${script}\n\nerr1\n\nout1\nout2`,
+    );
   });
 
   it('rejects when the executable cannot be found', async () => {
