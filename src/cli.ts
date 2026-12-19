@@ -2,7 +2,7 @@
 import { loadConfig, type LintWorldConfig } from './config.js';
 import chalk from 'chalk';
 import type { BaseLintTool, CliArgumentMap } from './tool.js';
-import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
+import { parseArgs } from 'node:util';
 import { LintWorldError } from './internal/error.js';
 
 type CliArgs = {
@@ -16,6 +16,13 @@ type ExecutionStrategy = <Args>(
   tools: readonly BaseLintTool<Args>[],
   args: Args,
 ) => Promise<boolean>;
+
+interface ParseArgsOptionConfig {
+  type: 'string' | 'boolean';
+  default?: string | boolean | string[] | boolean[] | undefined;
+}
+
+type ParseArgsOptionsConfig = Record<string, ParseArgsOptionConfig>;
 
 /**
  * Arguments owned by lint-world itself. A tool cannot redefine them.
