@@ -32,7 +32,11 @@ export type KnipIssueType =
  * Issue types that `knip --fix` is able to fix.
  */
 export type KnipFixType =
-  'dependencies' | 'exports' | 'types' | 'files' | 'catalog';
+  | 'dependencies'
+  | 'exports'
+  | 'types'
+  | 'files'
+  | 'catalog';
 
 export interface KnipToolOptions extends DefaultToolOptions {
   config?: string;

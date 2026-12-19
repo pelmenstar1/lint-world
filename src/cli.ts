@@ -63,6 +63,7 @@ const sequentialExecution: ExecutionStrategy = async (tools, args) => {
 
   for (const tool of tools) {
     if (shouldRunTool(tool, args)) {
+      // oxlint-disable-next-line no-await-in-loop
       const success = await runTool(tool, args);
 
       allSuccess = allSuccess && success;

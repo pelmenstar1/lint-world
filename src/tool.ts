@@ -59,7 +59,6 @@ export type LintTool<ExtendedArg extends string = never> = BaseLintTool<
   cli?: CliArgumentMap<ExtendedArg>;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyLintTool = LintTool<any>;
 
 /**

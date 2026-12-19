@@ -5,7 +5,8 @@ export type ResolvedCommand = string[];
 
 export type UnresolvedCommandAtom = MaybeArray<string | Falsy>;
 type UnresolvedCommandAtomFn<Args> =
-  UnresolvedCommandAtom | ((args: Args) => MaybeArray<UnresolvedCommandAtom>);
+  | UnresolvedCommandAtom
+  | ((args: Args) => MaybeArray<UnresolvedCommandAtom>);
 
 export type UnresolvedCommand<Args> = MaybeArray<UnresolvedCommandAtomFn<Args>>;
 

@@ -50,6 +50,7 @@ export async function loadConfig(
   for (const extension of EXTENSIONS) {
     const configPath = path.join(rootDir, getConfigName(extension));
 
+    // oxlint-disable-next-line no-await-in-loop
     const config = await jiti.import<LintWorldConfig | undefined>(configPath, {
       try: true,
     });

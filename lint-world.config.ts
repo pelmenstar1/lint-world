@@ -1,12 +1,5 @@
-import { eslint, prettier, defineConfig, tsc, knip } from './src';
+import { oxlint, oxfmt, defineConfig, tsc, knip } from './src';
 
 export default defineConfig({
-  tools: [
-    eslint(),
-    prettier({
-      cache: true,
-    }),
-    tsc(),
-    knip(),
-  ],
+  tools: [oxlint(), oxfmt(), tsc(), knip()],
 });
