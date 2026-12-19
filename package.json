@@ -40,11 +40,9 @@
   "dependencies": {
     "chalk": "^5.6.2",
     "execa": "^10.0.0",
-    "jiti": "^2.7.0",
-    "minimist": "^1.2.8"
+    "jiti": "^2.7.0"
   },
   "devDependencies": {
-    "@types/minimist": "^1.2.5",
     "@types/node": "^26.6.5",
     "husky": "^9.1.7",
     "knip": "^6.41.0",
@@ -57,6 +55,6 @@
     "vitest": "^5.0.5"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.4.0"
   }
 }

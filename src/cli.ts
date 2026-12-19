@@ -2,7 +2,7 @@
 import { loadConfig, type LintWorldConfig } from './config.js';
 import chalk from 'chalk';
 import type { BaseLintTool, CliArgumentMap } from './tool.js';
-import minimist from 'minimist';
+import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { LintWorldError } from './internal/error.js';
 
 type CliArgs = {
@@ -20,10 +20,10 @@ type ExecutionStrategy = <Args>(
 /**
  * Arguments owned by lint-world itself. A tool cannot redefine them.
  */
-const RESERVED_ARGUMENTS: Record<string, boolean> = {
-  fix: false,
-  parallel: true,
-  'dry-run': false,
+const RESERVED_ARGUMENTS: ParseArgsOptionsConfig = {
+  fix: { type: 'boolean', default: false },
+  parallel: { type: 'boolean', default: true },
+  'dry-run': { type: 'boolean', default: false },
 };
 
 function printStatus(
@@ -87,13 +87,13 @@ const parallelExecution: ExecutionStrategy = async (tools, args) => {
   return results.every((result) => result);
 };
 
-function getMinimistOptions(config: LintWorldConfig): minimist.Opts {
+function getArgOptions(config: LintWorldConfig): ParseArgsOptionsConfig {
   const cli = Object.assign(
     {},
     ...config.tools.map((tool) => tool.cli),
   ) as CliArgumentMap<string>;
 
-  const defaultValues: Record<string, boolean> = { ...RESERVED_ARGUMENTS };
+  const options: ParseArgsOptionsConfig = { ...RESERVED_ARGUMENTS };
 
   for (const key in cli) {
     const descriptor = cli[key];
@@ -112,13 +112,34 @@ function getMinimistOptions(config: LintWorldConfig): minimist.Opts {
       continue;
     }
 
-    defaultValues[key] = descriptor.default;
+    options[key] = { type: 'boolean', default: descriptor.default };
   }
 
-  return {
-    boolean: Object.keys(defaultValues),
-    default: defaultValues,
-  };
+  return options;
+}
+
+function parseCliArgs(config: LintWorldConfig): CliArgs {
+  try {
+    const { values } = parseArgs({
+      args: process.argv.slice(2),
+      options: getArgOptions(config),
+      allowNegative: true,
+    });
+
+    return values as CliArgs;
+  } catch (error) {
+    // unknown flags and stray positionals are user errors, not crashes
+    if (
+      error instanceof TypeError &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      error.code.startsWith('ERR_PARSE_ARGS_')
+    ) {
+      throw new LintWorldError(error.message);
+    }
+
+    throw error;
+  }
 }
 
 async function runTools(config: LintWorldConfig, args: CliArgs) {
@@ -161,12 +182,7 @@ function dryRunTools(config: LintWorldConfig, args: CliArgs) {
 
 async function main() {
   const config = await loadConfig();
-  const parsedArgs = minimist(
-    process.argv.slice(2),
-    getMinimistOptions(config),
-  );
-
-  const args = parsedArgs as unknown as CliArgs;
+  const args = parseCliArgs(config);
 
   if (args['dry-run']) {
     dryRunTools(config, args);
